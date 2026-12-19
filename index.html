@@ -87,6 +87,7 @@ h2.sub{font-size:22px;margin:40px 0 12px;font-weight:800}
 .form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:end;max-width:720px;margin-bottom:24px}
 .emp{display:grid;grid-template-columns:minmax(0,1fr) 120px auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .emp.off{opacity:.6}
+.mexp{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:stretch}.mexp select{width:auto;font:inherit;font-weight:600;padding:0 12px;min-height:44px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0}
 .note{font-size:14px;color:var(--grey)}
 footer{border-top:2px solid var(--ink);padding-block:14px;font-size:14px;color:var(--grey);display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
@@ -141,7 +142,7 @@ dialog h3{margin:0 0 16px;font-size:24px}
     <div class="bar" style="margin-top:20px">
       <button class="dark" id="add">Uren handmatig toevoegen</button>
       <button id="csvW">Exporteer week (CSV)</button>
-      <button id="csvM">Exporteer maand (CSV)</button>
+      <span class="mexp"><select id="mSel" aria-label="Maand om te exporteren"></select><button id="csvM">Exporteer maand (CSV)</button></span>
     </div>
     <h2 class="sub">Registraties deze week</h2>
     <table class="reg stack" id="list"></table>
@@ -336,7 +337,21 @@ function csv(from,to,label){
   saveFile(`uren-${label}.csv`,txt);
 }
 $('#csvW').onclick=()=>csv(+ws,+addDays(ws,7),`${ws.getFullYear()}-week${pad(weekNo(ws))}`);
-$('#csvM').onclick=()=>{const m=new Date(ws.getFullYear(),ws.getMonth(),1),e=new Date(ws.getFullYear(),ws.getMonth()+1,1);csv(+m,+e,monthKey(+m))};
+const fmtMonth=new Intl.DateTimeFormat('nl-NL',{month:'long',year:'numeric'});
+function fillMonths(){const sel=$('#mSel'),keep=sel.value,n=new Date(),have=new Set(Object.values(months).map(m=>m.month));let h='';
+  for(let i=0;i<24;i++){const d=new Date(n.getFullYear(),n.getMonth()-i,1),k=monthKey(+d);if(i<3||have.has(k))h+=`<option value="${k}">${esc(fmtMonth.format(d))}</option>`}
+  sel.innerHTML=h;if(keep&&sel.querySelector(`option[value="${keep}"]`))sel.value=keep}
+$('#mSel').addEventListener('focus',fillMonths);fillMonths();
+$('#csvM').onclick=()=>{const [y,mo]=$('#mSel').value.split('-').map(Number),from=+new Date(y,mo-1,1),to=+new Date(y,mo,1);
+  const ss=sessions(from,to),tot={};ss.forEach(s=>{const t=tot[s.emp]??={ms:0,n:0,days:new Set()};t.ms+=len(s);t.n++;t.days.add(ymd(new Date(s.a)))});
+  const q=v=>/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v,name=id=>emps[id]?.name||'(verwijderd)';
+  const ids=Object.keys(tot).sort((a,b)=>name(a).localeCompare(name(b),'nl'));
+  const L=[['Uren '+fmtMonth.format(new Date(from))],[],['Medewerker','Totaal uren','Dagen gewerkt','Diensten'],
+    ...ids.map(id=>[name(id),dec(tot[id].ms),String(tot[id].days.size),String(tot[id].n)]),
+    ['Totaal',dec(ids.reduce((a,id)=>a+tot[id].ms,0)),'',String(ss.length)],[],
+    ['Medewerker','Datum','In','Uit','Uren','Notitie'],...ss.map(s=>[name(s.emp),ymd(new Date(s.a)),hm(s.a),s.b==null?'':hm(s.b),dec(len(s)),s.n||''])];
+  if(!ss.length){toast('Geen uren in '+fmtMonth.format(new Date(from)));return}
+  saveFile(`uren-${$('#mSel').value}.csv`,L.map(r=>r.map(q).join(';')).join('\r\n'))};
 $('#bak').onclick=()=>saveFile(`prikklok-backup-${ymd(new Date())}.json`,JSON.stringify({app:'prikklok',v:1,emps,months},null,1));
 $('#restore').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f||!ready)return;
