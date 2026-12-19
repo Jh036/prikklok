@@ -85,7 +85,7 @@ tfoot td{border-top:2px solid var(--ink);border-bottom:0;font-weight:800}
 .live{color:var(--red);font-weight:700}
 h2.sub{font-size:22px;margin:40px 0 12px;font-weight:800}
 .form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:end;max-width:720px;margin-bottom:24px}
-.emp{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.emp{display:grid;grid-template-columns:minmax(0,1fr) 120px auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .emp.off{opacity:.6}
 .note{font-size:14px;color:var(--grey)}
 footer{border-top:2px solid var(--ink);padding-block:14px;font-size:14px;color:var(--grey);display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
@@ -98,7 +98,7 @@ dialog h3{margin:0 0 16px;font-size:24px}
 .g1{margin-bottom:12px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .acts .sp{margin-left:auto}
-@media(max-width:760px){.clock{grid-template-columns:1fr}.form{grid-template-columns:1fr 1fr}.form button{grid-column:1/-1}.emp{grid-template-columns:1fr 90px}.emp button{grid-column:1/-1}}
+@media(max-width:760px){.clock{grid-template-columns:1fr}.form{grid-template-columns:1fr 1fr}.form button{grid-column:1/-1}.emp{grid-template-columns:1fr 1fr}.emp>div{grid-column:1/-1}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--grey)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -217,6 +217,8 @@ function saveLocal(){if(NAT){window.pkSave(++seq,JSON.stringify({app:'prikklok',
 const queue={};
 function write(path,fn){queue[path]=(queue[path]||Promise.resolve()).then(fn).catch(e=>{toast(e?.code==='quota_exceeded'?'Opslag is vol: verwijder oude registraties':'Opslaan mislukt, probeer opnieuw')})}
 function putEmp(e){emps[e.id]=e;render();if(db){const d={...e};write('employees/'+e.id,()=>db.doc('employees/'+e.id).set(d))}else saveLocal()}
+function delEmp(id){const ks=Object.keys(months).filter(k=>months[k].emp===id);delete emps[id];ks.forEach(k=>delete months[k]);render();
+  if(db){write('employees/'+id,()=>db.doc('employees/'+id).delete());ks.forEach(k=>write('punches/'+k,()=>db.doc('punches/'+k).delete()))}else saveLocal()}
 function putMonth(k){const m=months[k];if(m&&!m.s.length)delete months[k];render();
   if(db){const d=months[k]?JSON.parse(JSON.stringify(months[k])):null;write('punches/'+k,()=>d?db.doc('punches/'+k).set(d):db.doc('punches/'+k).delete())}else saveLocal()}
 
@@ -275,7 +277,8 @@ function renderEmps(){
   const all=Object.values(emps).sort((a,b)=>(a.active===false)-(b.active===false)||a.name.localeCompare(b.name,'nl'));
   $('#emps').innerHTML=all.length?all.map(e=>`<div class="emp${e.active===false?' off':''}"><div><b>${esc(e.name)}</b><div class="note">${e.active===false?'Gearchiveerd — uren blijven bewaard':openOf(e.id)?'Nu ingeklokt':'Actief'}</div></div>
     <input type="number" min="0" max="80" step="0.5" value="${e.hours??''}" placeholder="uren/wk" aria-label="Contracturen ${esc(e.name)}" data-h="${esc(e.id)}" data-needs ${ready?'':'disabled'}>
-    <button class="ghost" data-a="${esc(e.id)}" data-needs ${ready?'':'disabled'}>${e.active===false?'Terugzetten':'Archiveren'}</button></div>`).join('')
+    <button class="ghost" data-a="${esc(e.id)}" data-needs ${ready?'':'disabled'}>${e.active===false?'Terugzetten':'Archiveren'}</button>
+    <button class="ghost" data-x="${esc(e.id)}" data-needs ${ready?'':'disabled'}>Verwijderen</button></div>`).join('')
     :'<p class="note">Nog niemand toegevoegd.</p>';
 }
 
@@ -350,6 +353,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   else if(t.dataset.p)punch(t.dataset.p);
   else if(t.dataset.e){const [k,id]=t.dataset.e.split('|');openEdit(k,id)}
   else if(t.dataset.a){const x=emps[t.dataset.a];if(x){if(x.active!==false&&openOf(x.id)){toast('Klok eerst uit voordat je archiveert');return}putEmp({...x,active:x.active===false})}}
+  else if(t.dataset.x){const x=emps[t.dataset.x];if(!x)return;if(openOf(x.id)){toast('Klok eerst uit voordat je verwijdert');return}
+    if(!t.classList.contains('red')){document.querySelectorAll('[data-x].red').forEach(b=>{b.classList.remove('red');b.textContent='Verwijderen'});t.classList.add('red');t.textContent='Zeker? Ook alle uren';return}
+    delEmp(x.id);toast(x.name+' verwijderd')}
 });
 document.addEventListener('change',e=>{const id=e.target.dataset?.h;if(id&&emps[id]){const v=e.target.value===''?null:Math.max(0,+e.target.value);putEmp({...emps[id],hours:v});toast('Contracturen bijgewerkt')}});
 $('#prev').onclick=()=>{ws=addDays(ws,-7);renderWeek()};
