@@ -1,5 +1,5 @@
 // Prikklok: offline beschikbaar maken. Verhoog VERSION bij elke nieuwe versie.
-const VERSION = 'prikklok-v4';
+const VERSION = 'prikklok-v5';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -14,8 +14,12 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   // eigen bestanden: eerst online (voor updates), anders uit de cache
   if (url.origin === location.origin) {
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); return r; })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+    const fromCache = () => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'));
+    // alleen goede antwoorden bewaren; bij een fout (bijv. site offline) de bewaarde versie gebruiken
+    e.respondWith(fetch(req).then(r => {
+      if (!r.ok) return fromCache().then(c => c || r);
+      const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); return r;
+    }).catch(fromCache));
     return;
   }
   // lettertype van Google Fonts: uit de cache, en bewaren voor offline
