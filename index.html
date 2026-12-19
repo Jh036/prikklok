@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prikklok">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>Prikklok</title>
+<meta name="claude:search" content="Prikklok-app waarmee medewerkers in- en uitklokken met één klik op hun naam. Toont een grote klok, wie er binnen is, een weekoverzicht van gewerkte uren per medewerker met contracturen en verschil, en een lijst registraties om te corrigeren. Ook wel tijdregistratie, urenregistratie, time clock of timesheet; exporteert naar CSV voor Excel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140d08);--ink:light-dark(#1a1009,#f6efe9);--grey:light-dark(#76695f,#a89a8f);--line:light-dark(#eadfd6,#33261c);--soft:light-dark(#fff4ea,#22170f);--red:light-dark(#d8401c,#ff7a4d);--or:#f58232;--or2:#fbb04b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header{border-top:10px solid var(--or);background:#fff;color:#1a1009;padding-top:env(safe-area-inset-top)}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+button,.btn{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+header nav button{color:#1a1009;background:#fff}
+header nav button[aria-current=true]{background:#1a1009;color:#fff;border-color:#1a1009}
+.logo{height:clamp(52px,7vw,72px);width:auto;display:block;flex:none}
+.brand{display:flex;align-items:center;gap:16px}
+.brand small{display:block;font-size:14px;font-weight:600;color:#76695f;font-stretch:100%;letter-spacing:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-block:12px;border-bottom:4px solid var(--or)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800;letter-spacing:-.01em}
+h1 span{color:var(--or)}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+button,.btn{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+button:hover{background:var(--soft)}
+nav button{border-color:transparent}
+nav button[aria-current=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+button.red{background:var(--or);border-color:var(--or);color:#1a1009}
+button.red:hover{background:var(--or2);border-color:var(--or2)}
+button.dark{background:var(--ink);color:var(--bg)}
+button.ghost{border-color:var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0;width:100%}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--grey)}
+main.wrap{padding-block:32px 56px}
+section[hidden]{display:none}
+/* Prikklok */
+.clock{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:start}
+.time{font-stretch:112%;font-weight:800;font-size:clamp(64px,8.6vw,124px);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.time small{font-size:.38em;color:var(--red)}
+.date{font-size:20px;font-weight:600;margin-top:12px}
+.stats{display:flex;gap:28px;margin-top:28px;border-top:4px solid var(--or);padding-top:14px}
+.stats b{display:block;font-size:44px;line-height:1;font-stretch:112%;font-weight:800}
+.stats b.in{color:var(--red)}
+.stats span{font-size:14px;color:var(--grey)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.card{border:2px solid var(--line);padding:16px;display:grid;gap:10px;align-content:space-between;min-height:168px}
+.card.on{border-color:var(--or);background:var(--soft)}
+.card h3{margin:0;font-size:22px;line-height:1.1;font-weight:800}
+.st{font-size:14px;color:var(--grey);display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.on .dot{background:var(--or);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.on .dot{animation:none}}
+.today{font-variant-numeric:tabular-nums;font-weight:700}
+.card button{width:100%}
+.empty{border:2px dashed var(--line);padding:28px;text-align:center;color:var(--grey)}
+/* tables */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+.bar h2{margin:0 auto 0 0;font-size:clamp(24px,3vw,32px);line-height:1.1;font-stretch:112%;font-weight:800}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--grey);font-weight:600;border-bottom:2px solid var(--ink)}
+th:first-child,td:first-child{text-align:left}
+td.n{font-weight:800}
+td.neg{color:var(--red);font-weight:700}
+td.z{color:var(--grey)}
+tfoot td{border-top:2px solid var(--ink);border-bottom:0;font-weight:800}
+.reg td,.reg th{text-align:left;white-space:normal}
+.reg td.r{text-align:right}
+.live{color:var(--red);font-weight:700}
+h2.sub{font-size:22px;margin:40px 0 12px;font-weight:800}
+.form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:end;max-width:720px;margin-bottom:24px}
+.emp{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.emp.off{opacity:.6}
+.note{font-size:14px;color:var(--grey)}
+footer{border-top:2px solid var(--ink);padding-block:14px;font-size:14px;color:var(--grey);display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.show{opacity:1}
+dialog{border:2px solid var(--ink);padding:24px;background:var(--bg);color:var(--ink);width:min(460px,92vw)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog h3{margin:0 0 16px;font-size:24px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.g1{margin-bottom:12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.acts .sp{margin-left:auto}
+@media(max-width:760px){.clock{grid-template-columns:1fr}.form{grid-template-columns:1fr 1fr}.form button{grid-column:1/-1}.emp{grid-template-columns:1fr 90px}.emp button{grid-column:1/-1}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--grey)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Klok"><rect width="64" height="64" rx="14" fill="#f58232"/><circle cx="32" cy="32" r="20" fill="#fff" stroke="#1a1009" stroke-width="4"/><path d="M32 32V19M32 32l9 4" stroke="#1a1009" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="32" r="3" fill="#1a1009"/></svg><h1>Prikklok<span>.</span><small>Urenregistratie</small></h1></div>
+  <nav>
+    <button data-v="klok" aria-current="true">Prikklok</button>
+    <button data-v="week">Overzicht</button>
+    <button data-v="mens">Medewerkers</button>
+  </nav>
+  <button id="install" class="red" hidden>Installeer als app</button>
+</div></header>
+
+<main class="wrap">
+  <section id="v-klok">
+    <div class="clock">
+      <div>
+        <div class="time" id="time">--:--</div>
+        <div class="date" id="date"></div>
+        <div class="stats">
+          <div><b class="in" id="nIn">0</b><span>nu ingeklokt</span></div>
+          <div><b id="nToday">0:00</b><span>uren vandaag, totaal</span></div>
+        </div>
+        <p class="note" id="hint">Klik op je naam om in of uit te klokken.</p>
+      </div>
+      <div class="cards" id="cards"></div>
+    </div>
+  </section>
+
+  <section id="v-week" hidden>
+    <div class="bar">
+      <h2 id="wkTitle">Week</h2>
+      <button class="ghost" id="prev" aria-label="Vorige week">&larr;</button>
+      <button class="ghost" id="now">Deze week</button>
+      <button class="ghost" id="next" aria-label="Volgende week">&rarr;</button>
+    </div>
+    <div class="scroll"><table id="wk"></table></div>
+    <div class="bar" style="margin-top:20px">
+      <button class="dark" id="add">Uren handmatig toevoegen</button>
+      <button id="csvW">Exporteer week (CSV)</button>
+      <button id="csvM">Exporteer maand (CSV)</button>
+    </div>
+    <h2 class="sub">Registraties deze week</h2>
+    <table class="reg stack" id="list"></table>
+  </section>
+
+  <section id="v-mens" hidden>
+    <div class="bar"><h2>Medewerkers</h2></div>
+    <form class="form" id="fEmp">
+      <label>Naam<input id="eName" autocomplete="off" required></label>
+      <label>Contracturen per week<input id="eHours" type="number" min="0" max="80" step="0.5" placeholder="bijv. 38"></label>
+      <button class="dark" type="submit">Toevoegen</button>
+    </form>
+    <div id="emps"></div>
+    <h2 class="sub">Back-up</h2>
+    <p class="note">Sla alle medewerkers en uren op als bestand, of zet een eerder gemaakte back-up terug.</p>
+    <div class="bar">
+      <button id="bak">Back-up maken (JSON)</button>
+      <label class="btn" style="display:inline-flex;align-items:center;color:var(--ink);font-size:16px;font-weight:700">Back-up terugzetten<input type="file" id="restore" accept=".json,application/json" hidden></label>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap"><span id="store">Gegevens laden…</span><span>Uren tellen op de dag waarop is ingeklokt.</span></footer>
+
+<dialog id="dlg">
+  <form id="fEdit" method="dialog">
+    <h3 id="dTitle">Registratie</h3>
+    <div class="g1"><label>Medewerker<select id="dEmp"></select></label></div>
+    <div class="g1"><label>Datum<input id="dDate" type="date" required></label></div>
+    <div class="g2">
+      <label>Ingeklokt<input id="dIn" type="time" required></label>
+      <label>Uitgeklokt<input id="dOut" type="time"></label>
+    </div>
+    <div class="g1"><label>Notitie<input id="dNote" autocomplete="off" placeholder="optioneel"></label></div>
+    <p class="note">Laat "Uitgeklokt" leeg als de medewerker nog binnen is. Een eindtijd vóór de begintijd telt als de volgende dag.</p>
+    <div class="acts">
+      <button type="submit" class="dark" value="save">Opslaan</button>
+      <button type="button" id="dCancel">Annuleren</button>
+      <button type="button" id="dDel" class="sp ghost">Verwijderen</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dur=ms=>{const m=Math.max(0,Math.round(ms/60000));return Math.floor(m/60)+':'+pad(m%60)};
+const dec=ms=>(ms/3600000).toFixed(2).replace('.',',');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const DAY=86400000;
+const DAYS=['ma','di','wo','do','vr','za','zo'];
+const fmtDate=new Intl.DateTimeFormat('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const fmtShort=new Intl.DateTimeFormat('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const weekNo=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/DAY+1)/7)};
+const monthKey=t=>ymd(new Date(t)).slice(0,7);
+
+let emps={}, months={}, db=null, ready=false, view='klok', ws=monday(new Date()), toastT;
+const LS='prikklok.v1';
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/* ---------- opslag ---------- */
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'{}');emps=j.emps||{};months=j.months||{}}catch(e){}}
+const NAT=!!window.pkSave;let seq=0;
+function saveLocal(){if(NAT){window.pkSave(++seq,JSON.stringify({app:'prikklok',v:1,emps,months})).catch(()=>toast('Opslaan mislukt!'));return}try{localStorage.setItem(LS,JSON.stringify({emps,months}))}catch(e){toast('Opslaan in deze browser lukt niet')}}
+const queue={};
+function write(path,fn){queue[path]=(queue[path]||Promise.resolve()).then(fn).catch(e=>{toast(e?.code==='quota_exceeded'?'Opslag is vol: verwijder oude registraties':'Opslaan mislukt, probeer opnieuw')})}
+function putEmp(e){emps[e.id]=e;render();if(db){const d={...e};write('employees/'+e.id,()=>db.doc('employees/'+e.id).set(d))}else saveLocal()}
+function putMonth(k){const m=months[k];if(m&&!m.s.length)delete months[k];render();
+  if(db){const d=months[k]?JSON.parse(JSON.stringify(months[k])):null;write('punches/'+k,()=>d?db.doc('punches/'+k).set(d):db.doc('punches/'+k).delete())}else saveLocal()}
+
+/* ---------- gegevens ---------- */
+const active=()=>Object.values(emps).filter(e=>e.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'nl'));
+function sessions(from,to,emp){const r=[];for(const k in months){const m=months[k];if(emp&&m.emp!==emp)continue;for(const s of m.s)if(s.a>=from&&s.a<to)r.push({...s,emp:m.emp,k})}return r.sort((a,b)=>a.a-b.a)}
+const len=s=>(s.b??Date.now())-s.a;
+function openOf(emp){for(const k in months){const m=months[k];if(m.emp!==emp)continue;const s=m.s.find(x=>x.b==null);if(s)return{k,s}}return null}
+function addSession(emp,s){const k=emp+'_'+monthKey(s.a);(months[k]??={emp,month:monthKey(s.a),s:[]}).s.push(s);putMonth(k)}
+
+function punch(id){
+  if(!ready)return;
+  const e=emps[id],o=openOf(id),now=Date.now();
+  if(o){o.s.b=now;putMonth(o.k);toast(`${e.name} uitgeklokt om ${hm(now)} — ${dur(now-o.s.a)} gewerkt`)}
+  else{addSession(id,{id:uid(),a:now,b:null,n:''});toast(`${e.name} ingeklokt om ${hm(now)}`)}
+}
+
+/* ---------- weergave ---------- */
+function render(){renderKlok();if(view==='week')renderWeek();if(view==='mens')renderEmps();
+  document.querySelectorAll('[data-needs]').forEach(b=>b.disabled=!ready)}
+
+function renderKlok(){
+  const t0=new Date();t0.setHours(0,0,0,0);const t1=+t0+DAY;
+  const list=active();let nIn=0,tot=0;
+  $('#cards').innerHTML=list.length?list.map(e=>{
+    const o=openOf(e.id);const today=sessions(+t0,t1,e.id).reduce((a,s)=>a+len(s),0);tot+=today;if(o)nIn++;
+    return `<div class="card${o?' on':''}"><div><h3>${esc(e.name)}</h3>
+      <div class="st"><span class="dot"></span>${o?'Ingeklokt sinds '+hm(o.s.a):'Uitgeklokt'}</div></div>
+      <div class="st">Vandaag <span class="today">${dur(today)}</span></div>
+      <button class="${o?'red':'dark'}" data-p="${esc(e.id)}" data-needs ${ready?'':'disabled'}>${o?'Uitklokken':'Inklokken'}</button></div>`}).join('')
+    :`<div class="empty" style="grid-column:1/-1">Nog geen medewerkers.<br><br><button class="dark" data-go="mens">Medewerkers toevoegen</button></div>`;
+  $('#nIn').textContent=nIn;$('#nToday').textContent=dur(tot);
+}
+
+function renderWeek(){
+  const a=+ws,b=+addDays(ws,7),days=[...Array(7)].map((_,i)=>addDays(ws,i));
+  $('#wkTitle').textContent=`Week ${weekNo(ws)} · ${fmtShort.format(ws)} – ${fmtShort.format(addDays(ws,6))}`;
+  const ss=sessions(a,b);
+  const ids=new Set(active().map(e=>e.id));ss.forEach(s=>ids.add(s.emp));
+  const rows=[...ids].map(id=>emps[id]||{id,name:'(onbekend)'}).sort((x,y)=>x.name.localeCompare(y.name,'nl'));
+  const dayTot=Array(7).fill(0);let all=0;
+  const body=rows.map(e=>{
+    const per=Array(7).fill(0);ss.filter(s=>s.emp===e.id).forEach(s=>{per[Math.min(6,Math.max(0,days.findIndex((d,j)=>s.a>=+d&&s.a<+(days[j+1]||b))))]+=len(s)});
+    const t=per.reduce((x,y)=>x+y,0);all+=t;per.forEach((v,i)=>dayTot[i]+=v);
+    const c=e.hours?e.hours*3600000:null,diff=c==null?'':(t-c>=0?'+':'−')+dur(Math.abs(t-c));
+    return `<tr><td>${esc(e.name)}</td>${per.map(v=>`<td class="${v?'':'z'}">${v?dur(v):'–'}</td>`).join('')}<td class="n">${dur(t)}</td><td class="z">${c==null?'–':dur(c)}</td><td class="${c!=null&&t<c?'neg':''}">${diff||'–'}</td></tr>`}).join('');
+  $('#wk').innerHTML=`<thead><tr><th>Medewerker</th>${days.map((d,i)=>`<th>${DAYS[i]} ${d.getDate()}</th>`).join('')}<th>Totaal</th><th>Contract</th><th>Verschil</th></tr></thead>
+    <tbody>${body||`<tr><td colspan="11" class="z">Geen medewerkers</td></tr>`}</tbody>
+    <tfoot><tr><td>Totaal</td>${dayTot.map(v=>`<td>${v?dur(v):'–'}</td>`).join('')}<td>${dur(all)}</td><td></td><td></td></tr></tfoot>`;
+  $('#list').innerHTML=`<thead><tr><th>Medewerker</th><th>Datum</th><th>In</th><th>Uit</th><th>Uren</th><th>Notitie</th><th></th></tr></thead><tbody>${
+    ss.slice().reverse().map(s=>`<tr><td><b>${esc(emps[s.emp]?.name||'(onbekend)')}</b></td><td>${esc(fmtShort.format(new Date(s.a)))}</td><td>${hm(s.a)}</td><td>${s.b==null?'<span class="live">nog binnen</span>':hm(s.b)}</td><td>${dur(len(s))}</td><td>${esc(s.n)}</td><td class="r"><button class="ghost" data-e="${esc(s.k)}|${esc(s.id)}" data-needs ${ready?'':'disabled'}>Bewerk</button></td></tr>`).join('')
+    ||'<tr><td colspan="7" class="z">Nog geen registraties in deze week.</td></tr>'}</tbody>`;
+}
+
+function renderEmps(){
+  const all=Object.values(emps).sort((a,b)=>(a.active===false)-(b.active===false)||a.name.localeCompare(b.name,'nl'));
+  $('#emps').innerHTML=all.length?all.map(e=>`<div class="emp${e.active===false?' off':''}"><div><b>${esc(e.name)}</b><div class="note">${e.active===false?'Gearchiveerd — uren blijven bewaard':openOf(e.id)?'Nu ingeklokt':'Actief'}</div></div>
+    <input type="number" min="0" max="80" step="0.5" value="${e.hours??''}" placeholder="uren/wk" aria-label="Contracturen ${esc(e.name)}" data-h="${esc(e.id)}" data-needs ${ready?'':'disabled'}>
+    <button class="ghost" data-a="${esc(e.id)}" data-needs ${ready?'':'disabled'}>${e.active===false?'Terugzetten':'Archiveren'}</button></div>`).join('')
+    :'<p class="note">Nog niemand toegevoegd.</p>';
+}
+
+function tick(){const n=new Date();$('#time').innerHTML=`${pad(n.getHours())}:${pad(n.getMinutes())}<small>:${pad(n.getSeconds())}</small>`;$('#date').textContent=fmtDate.format(n)}
+setInterval(tick,1000);tick();
+setInterval(()=>{if(view==='klok')renderKlok();else if(view==='week'&&!$('#dlg').open)renderWeek()},30000);
+
+function show(v){view=v;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+  ['klok','week','mens'].forEach(x=>$('#v-'+x).hidden=x!==v);render()}
+
+/* ---------- bewerken ---------- */
+let editing=null,delArm=false;
+function openEdit(k,id){
+  const m=k&&months[k],s=m?.s.find(x=>x.id===id);editing=s?{k,id}:null;delArm=false;
+  $('#dTitle').textContent=s?'Registratie bewerken':'Uren toevoegen';$('#dDel').hidden=!s;$('#dDel').textContent='Verwijderen';
+  const opts=Object.values(emps).sort((a,b)=>a.name.localeCompare(b.name,'nl'));
+  $('#dEmp').innerHTML=opts.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
+  const base=s?new Date(s.a):new Date(Math.min(Date.now(),+addDays(ws,6)));
+  if(s)$('#dEmp').value=m.emp;
+  $('#dDate').value=ymd(base);$('#dIn').value=s?hm(s.a):'09:00';$('#dOut').value=s?(s.b==null?'':hm(s.b)):'17:00';$('#dNote').value=s?.n||'';
+  if(!opts.length){toast('Voeg eerst een medewerker toe');return}
+  $('#dlg').showModal();
+}
+$('#fEdit').addEventListener('submit',e=>{
+  e.preventDefault();
+  const emp=$('#dEmp').value,a=+new Date(`${$('#dDate').value}T${$('#dIn').value}`);
+  if(!emp||isNaN(a)){toast('Vul datum en begintijd in');return}
+  let b=null;if($('#dOut').value){b=+new Date(`${$('#dDate').value}T${$('#dOut').value}`);if(b<=a)b+=DAY}
+  if(b==null){const o=openOf(emp);if(o&&(!editing||o.s.id!==editing.id)){toast('Deze medewerker is al ingeklokt');return}}
+  const id=editing?.id||uid(),s={id,a,b,n:$('#dNote').value.trim()};
+  if(editing){const m=months[editing.k];m.s=m.s.filter(x=>x.id!==id);const nk=emp+'_'+monthKey(a);
+    if(nk===editing.k){m.s.push(s);putMonth(nk)}else{putMonth(editing.k);addSession(emp,s)}}
+  else addSession(emp,s);
+  $('#dlg').close();toast('Opgeslagen');
+});
+$('#dCancel').onclick=()=>$('#dlg').close();
+$('#dDel').onclick=()=>{if(!editing)return;if(!delArm){delArm=true;$('#dDel').textContent='Zeker weten?';$('#dDel').classList.add('red');return}
+  const m=months[editing.k];m.s=m.s.filter(x=>x.id!==editing.id);putMonth(editing.k);$('#dDel').classList.remove('red');$('#dlg').close();toast('Registratie verwijderd')};
+$('#dlg').addEventListener('close',()=>$('#dDel').classList.remove('red'));
+
+/* ---------- export ---------- */
+async function saveFile(name,text){
+  if(NAT){try{const f=await window.pkFile(name,text);toast('Opgeslagen in Downloads: '+f)}catch(e){toast('Opslaan mislukt')}return}
+  const dl=window.claude?await window.claude.use('downloads').catch(()=>null):null;
+  if(dl){try{await dl.save({filename:name,data:text});toast('Bestand opgeslagen')}catch(e){if(e?.code!=='declined')copy(text)}return}
+  if(!window.claude&&navigator.canShare){try{const f=new File(['\ufeff'+text],name,{type:name.endsWith('.csv')?'text/csv':'application/json'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e?.name==='AbortError')return}}
+  if(!window.claude){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/plain'}));a.download=name;document.body.append(a);a.click();a.remove();toast(name+' staat in je Downloads');return}catch(e){}}
+  copy(text);
+}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Downloaden kan hier niet — gekopieerd naar klembord')}catch(e){toast('Exporteren lukt hier niet')}}
+function csv(from,to,label){
+  const rows=sessions(from,to).map(s=>[emps[s.emp]?.name||'',ymd(new Date(s.a)),hm(s.a),s.b==null?'':hm(s.b),dec(len(s)),s.n||'']);
+  const q=v=>/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+  const txt=[['Medewerker','Datum','In','Uit','Uren','Notitie'],...rows].map(r=>r.map(q).join(';')).join('\r\n');
+  saveFile(`uren-${label}.csv`,txt);
+}
+$('#csvW').onclick=()=>csv(+ws,+addDays(ws,7),`${ws.getFullYear()}-week${pad(weekNo(ws))}`);
+$('#csvM').onclick=()=>{const m=new Date(ws.getFullYear(),ws.getMonth(),1),e=new Date(ws.getFullYear(),ws.getMonth()+1,1);csv(+m,+e,monthKey(+m))};
+$('#bak').onclick=()=>saveFile(`prikklok-backup-${ymd(new Date())}.json`,JSON.stringify({app:'prikklok',v:1,emps,months},null,1));
+$('#restore').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!ready)return;
+  try{const j=JSON.parse(await f.text());if(j.app!=='prikklok')throw 0;
+    for(const x of Object.values(j.emps||{}))if(x&&x.id&&x.name)putEmp({id:String(x.id),name:String(x.name),hours:x.hours??null,active:x.active!==false});
+    for(const [k,m] of Object.entries(j.months||{}))if(m&&Array.isArray(m.s)&&/^[\w.~:@+-]+$/.test(k)){months[k]={emp:String(m.emp),month:String(m.month),s:m.s.filter(s=>s&&typeof s.a==='number').map(s=>({id:String(s.id||uid()),a:s.a,b:typeof s.b==='number'?s.b:null,n:String(s.n||'')}))};putMonth(k)}
+    toast('Back-up teruggezet')}catch(err){toast('Dit is geen geldige Prikklok-back-up')}
+};
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.v)show(t.dataset.v);
+  else if(t.dataset.go)show(t.dataset.go);
+  else if(t.dataset.p)punch(t.dataset.p);
+  else if(t.dataset.e){const [k,id]=t.dataset.e.split('|');openEdit(k,id)}
+  else if(t.dataset.a){const x=emps[t.dataset.a];if(x){if(x.active!==false&&openOf(x.id)){toast('Klok eerst uit voordat je archiveert');return}putEmp({...x,active:x.active===false})}}
+});
+document.addEventListener('change',e=>{const id=e.target.dataset?.h;if(id&&emps[id]){const v=e.target.value===''?null:Math.max(0,+e.target.value);putEmp({...emps[id],hours:v});toast('Contracturen bijgewerkt')}});
+$('#prev').onclick=()=>{ws=addDays(ws,-7);renderWeek()};
+$('#next').onclick=()=>{ws=addDays(ws,7);renderWeek()};
+$('#now').onclick=()=>{ws=monday(new Date());renderWeek()};
+$('#add').onclick=()=>openEdit();
+$('#fEmp').addEventListener('submit',e=>{e.preventDefault();if(!ready)return;const n=$('#eName').value.trim();if(!n)return;
+  if(active().some(x=>x.name.toLowerCase()===n.toLowerCase())){toast('Die naam bestaat al');return}
+  const h=$('#eHours').value;putEmp({id:uid(),name:n.slice(0,60),hours:h===''?null:Math.max(0,+h),active:true});
+  $('#eName').value='';$('#eHours').value='';$('#eName').focus();toast(n+' toegevoegd')});
+addEventListener('claude:export',e=>e.detail?.setRows?.('#list',sessions(+ws,+addDays(ws,7)).map(s=>({Medewerker:emps[s.emp]?.name||'',Datum:ymd(new Date(s.a)),In:hm(s.a),Uit:s.b==null?'':hm(s.b),Uren:dec(len(s)),Notitie:s.n||''}))));
+
+/* ---------- opstarten ---------- */
+function useLocal(){loadLocal();ready=true;$('#store').textContent='Opgeslagen op dit apparaat. Maak af en toe een back-up via Medewerkers.';render()}
+async function start(){
+  if(NAT){try{const j=JSON.parse(await window.pkLoad()||'{}');emps=j.emps||{};months=j.months||{};ready=true;$('#store').textContent='Opgeslagen op deze pc: '+(await window.pkPath())+' — elke dag wordt automatisch een back-up gemaakt.'}catch(e){$('#store').textContent='Gegevens konden niet worden geladen: '+(e?.message||e)}render();return}
+  if(!window.claude){useLocal();return}
+  render();
+  const d=await window.claude.use('db').catch(()=>null);
+  if(!d){useLocal();return}
+  db=d;const got={e:0,p:0};
+  const timer=setTimeout(()=>{if(!ready)$('#store').textContent='De gegevens zijn nog niet bereikbaar… even geduld.'},10000);
+  const done=()=>{if(got.e&&got.p&&!ready){ready=true;clearTimeout(timer);$('#store').textContent='Opgeslagen in dit artifact — iedereen met toegang ziet dezelfde uren.';render()}};
+  const fail=()=>{clearTimeout(timer);$('#store').textContent='Verbinding met de opslag verbroken. Herlaad de pagina later.';ready=false;render()};
+  db.collection('employees').onSnapshot(s=>{const o={};s.docs.forEach(x=>{const v=x.data();if(v&&v.name)o[x.id]={...v,id:x.id}});emps=o;if(!s.metadata.fromCache)got.e=1;done();render()},fail);
+  db.collection('punches').onSnapshot(s=>{const o={};s.docs.forEach(x=>{const v=x.data();if(v&&Array.isArray(v.s))o[x.id]=JSON.parse(JSON.stringify(v))});months=o;if(!s.metadata.fromCache)got.p=1;done();render()},fail);
+}
+start();
+
+(async()=>{try{if(!window.claude)return;const dk=await window.claude.use('desktop');if(!dk||dk.fs||!dk.install)return;
+  const st=await dk.install.state();const b=$('#install');
+  if(st==='available'){b.hidden=false;b.onclick=()=>dk.install.request().catch(()=>{})}
+  else if(st==='installed'&&dk.install.open){b.hidden=false;b.textContent='Open als app';b.onclick=()=>dk.install.open().catch(()=>{})}}catch(e){}})();
+}
+</script>
+<script>if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{});</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#eName,#eHours').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
